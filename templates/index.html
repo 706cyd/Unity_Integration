@@ -273,6 +273,98 @@
                         </div>
                     </div>
                 </div>
+                
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-ruler"></i> 行程测试</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info small mb-3">
+                            <i class="fas fa-info-circle"></i> 测试流程：依次对每个轴先向正方向运动→回原点→向反方向运动→回原点。如果Unity未触发碰撞，说明满足设计行程。
+                        </div>
+                        
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">X轴 (mm)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelXPos" placeholder="正向" value="100">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelXNeg" placeholder="反向" value="-100">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Y轴 (mm)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelYPos" placeholder="正向" value="100">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelYNeg" placeholder="反向" value="-100">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Z轴 (mm)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelZPos" placeholder="正向" value="100">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelZNeg" placeholder="反向" value="-100">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">A轴 (°)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelAPos" placeholder="正向" value="90">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelANeg" placeholder="反向" value="-90">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">C轴 (°)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelCPos" placeholder="正向" value="180">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control form-control-sm" id="travelCNeg" placeholder="反向" value="-180">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="travelDelay" class="form-label small">每步延时 (秒)</label>
+                            <input type="number" class="form-control form-control-sm" id="travelDelay" value="3" min="1" max="10" step="0.5">
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button id="startTravelTestBtn" class="btn btn-primary" onclick="startTravelTest()">
+                                <i class="fas fa-play"></i> 开始行程测试
+                            </button>
+                            <button id="stopTravelTestBtn" class="btn btn-danger" onclick="stopTravelTest()" style="display: none;">
+                                <i class="fas fa-stop"></i> 停止测试
+                            </button>
+                        </div>
+                        
+                        <div id="travelTestStatus" class="mt-3" style="display: none;">
+                            <div class="progress mb-2">
+                                <div id="travelProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <div id="travelTestInfo" class="small text-center text-muted"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
             
             <!-- 右侧面板 - 仿真控制和日志 -->
