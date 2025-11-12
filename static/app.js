@@ -91,6 +91,109 @@ class CNCSimulatorClient {
         // 首次加载及定时刷新
         this.refreshDatabaseOverview();
         this.dbAutoTimer = setInterval(() => this.refreshDatabaseOverview(), 5000);
+        
+        // 初始化机床选择功能
+        this.initializeMachineSelection();
+    }
+    
+    initializeMachineSelection() {
+        // 加载可用机床列表
+        this.loadAvailableMachines();
+        
+        // 绑定机床切换按钮事件
+        const switchBtn = document.getElementById('switchMachineBtn');
+        const machineSelect = document.getElementById('machineSelect');
+        
+        if (switchBtn) {
+            switchBtn.addEventListener('click', () => this.switchMachine());
+        }
+        
+        if (machineSelect) {
+            machineSelect.addEventListener('change', () => {
+                const selected = machineSelect.value;
+                switchBtn.disabled = !selected;
+            });
+        }
+    }
+    
+    async loadAvailableMachines() {
+        try {
+            const response = await fetch('/api/machines');
+            const data = await response.json();
+            
+            if (data.success) {
+                this.populateMachineSelect(data.machines);
+            } else {
+                this.log('加载机床列表失败: ' + data.error, 'error');
+            }
+        } catch (error) {
+            this.log('加载机床列表时发生错误: ' + error.message, 'error');
+        }
+    }
+    
+    populateMachineSelect(machines) {
+        const machineSelect = document.getElementById('machineSelect');
+        if (!machineSelect) return;
+        
+        machineSelect.innerHTML = '<option value="">请选择机床...</option>';
+        
+        machines.forEach(machine => {
+            const option = document.createElement('option');
+            option.value = machine.id;
+            option.textContent = `${machine.name} (${machine.type})`;
+            option.title = machine.description;
+            machineSelect.appendChild(option);
+        });
+    }
+    
+    async switchMachine() {
+        const machineSelect = document.getElementById('machineSelect');
+        const selectedMachineId = machineSelect.value;
+        
+        if (!selectedMachineId) {
+            this.log('请先选择一个机床', 'warning');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/machines/switch', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    machine_id: selectedMachineId
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                this.log(data.message, 'success');
+                this.updateCurrentMachineInfo(selectedMachineId);
+            } else {
+                this.log('机床切换失败: ' + data.message, 'error');
+            }
+        } catch (error) {
+            this.log('机床切换时发生错误: ' + error.message, 'error');
+        }
+    }
+    
+    updateCurrentMachineInfo(machineId) {
+        const machineSelect = document.getElementById('machineSelect');
+        const selectedOption = machineSelect.options[machineSelect.selectedIndex];
+        
+        const currentMachineInfo = document.getElementById('currentMachineInfo');
+        const currentMachineDetails = document.getElementById('currentMachineDetails');
+        
+        if (currentMachineInfo && currentMachineDetails) {
+            currentMachineDetails.innerHTML = `
+                <p><strong>机床型号:</strong> ${selectedOption.textContent}</p>
+                <p><strong>机床ID:</strong> ${machineId}</p>
+                <p><strong>描述:</strong> ${selectedOption.title || '无描述'}</p>
+            `;
+            currentMachineInfo.style.display = 'block';
+        }
     }
     
     updateConnectionStatus(connected) {

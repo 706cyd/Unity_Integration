@@ -118,7 +118,7 @@
                     </div>
                     <div class="card-body p-3">
                         <div class="unity-stage">
-                            <div id="unityContainer" class="aspect-16-9">
+                            <div id="unityContainer" class="aspect-16-9" data-z-axis-object="ZAxisControl" data-z-axis-enable-method="EnableAutoControl" data-z-axis-disable-method="DisableAutoControl">
                                 <!-- Unity WebGL 内容将在这里加载 -->
                                 <div id="unityLoadingBar" class="unity-overlay">
                                     <i class="fas fa-spinner fa-spin"></i> 正在加载3D模型...
@@ -152,6 +152,29 @@
                         <div id="modelInfo" class="mt-3" style="display: none;">
                             <h6>模型信息</h6>
                             <div id="modelDetails"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 机床选择面板 -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-industry"></i> 机床模型选择</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="machineSelect" class="form-label">选择机床型号</label>
+                            <select class="form-select" id="machineSelect">
+                                <option value="">正在加载机床列表...</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-success" id="switchMachineBtn" disabled>
+                            <i class="fas fa-exchange-alt"></i> 切换机床
+                        </button>
+                        
+                        <div id="currentMachineInfo" class="mt-3" style="display: none;">
+                            <h6>当前机床</h6>
+                            <div id="currentMachineDetails"></div>
                         </div>
                     </div>
                 </div>
@@ -385,6 +408,23 @@
                         
                         <div class="mt-3">
                             <strong>仿真时间:</strong> <span id="simulationTime">0.00 s</span>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="mt-3">
+                            <h6><i class="fas fa-arrows-alt-v"></i> Z轴自动控制</h6>
+                            <div class="d-grid gap-2">
+                                <button id="zAxisStartBtn" class="btn btn-primary" onclick="toggleZAxisControl()">
+                                    <i class="fas fa-play"></i> 启动Z轴运动
+                                </button>
+                                <button id="zAxisStopBtn" class="btn btn-secondary" onclick="toggleZAxisControl()" style="display: none;">
+                                    <i class="fas fa-stop"></i> 停止Z轴运动
+                                </button>
+                            </div>
+                            <div class="mt-2 small text-muted">
+                                <i class="fas fa-info-circle"></i> 控制ZAxisControl脚本的自动运动
+                            </div>
                         </div>
                     </div>
                 </div>

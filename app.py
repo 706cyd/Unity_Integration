@@ -677,6 +677,67 @@ def upload_fmu():
     
     return json.dumps({'success': False, 'message': '请选择.fmu文件'})
 
+@app.route('/api/machines', methods=['GET'])
+def get_available_machines():
+    """获取可用机床列表"""
+    try:
+        # 这里可以从配置文件或数据库读取机床配置
+        # 目前返回示例配置
+        machines = [
+            {
+                'id': 'machine_5axis_standard',
+                'name': '五轴标准机床',
+                'type': '5-axis',
+                'description': '标准五轴数控机床，适用于复杂曲面加工'
+            },
+            {
+                'id': 'machine_3axis_vertical',
+                'name': '三轴立式机床',
+                'type': '3-axis',
+                'description': '三轴立式加工中心，适用于通用加工'
+            },
+            {
+                'id': 'machine_5axis_horizontal',
+                'name': '五轴卧式机床',
+                'type': '5-axis-horizontal',
+                'description': '五轴卧式加工中心，适用于箱体类零件加工'
+            }
+        ]
+        return jsonify({'success': True, 'machines': machines})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/machines/switch', methods=['POST'])
+def switch_machine():
+    """切换机床模型"""
+    try:
+        data = request.get_json()
+        machine_id = data.get('machine_id')
+        
+        if not machine_id:
+            return jsonify({'success': False, 'message': '机床ID不能为空'})
+        
+        # 验证机床ID是否有效
+        valid_machines = ['machine_5axis_standard', 'machine_3axis_vertical', 'machine_5axis_horizontal']
+        if machine_id not in valid_machines:
+            return jsonify({'success': False, 'message': f'无效的机床ID: {machine_id}'})
+        
+        # 通过WebSocket向Unity发送切换指令
+        switch_command = {
+            'type': 'switch_machine',
+            'machine_id': machine_id
+        }
+        
+        # 广播切换指令到所有连接的客户端
+        socketio.emit('machine_switch_command', switch_command, broadcast=True)
+        
+        logger.info(f"发送机床切换指令: {machine_id}")
+        return jsonify({'success': True, 'message': f'机床切换指令已发送: {machine_id}'})
+        
+    except Exception as e:
+        logger.error(f"机床切换失败: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @socketio.on('connect')
 def handle_connect():
     """客户端连接"""

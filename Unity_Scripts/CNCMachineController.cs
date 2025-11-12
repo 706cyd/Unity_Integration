@@ -17,6 +17,7 @@ public class CNCMachineController : MonoBehaviour
     [SerializeField] private Transform headA;       // A轴摆头
     [SerializeField] private Transform tableC;      // C轴转台
     [SerializeField] private Transform tool;        // 刀具
+    [SerializeField] private Transform baseTransform; // 基座
     
     [Header("运动参数")]
     [SerializeField] private float positionScale = 1.0f;  // 位置缩放比例 (Unity与模型均按mm)
@@ -111,6 +112,17 @@ public class CNCMachineController : MonoBehaviour
         currentPositionZ = spindleZ.localPosition;
         currentRotationA = headA.localEulerAngles;
         currentRotationC = tableC.localEulerAngles;
+        
+        // 如果有基座和刀具，也记录它们的初始状态
+        if (baseTransform != null)
+        {
+            Debug.Log($"基座组件已初始化: {baseTransform.name}");
+        }
+        
+        if (tool != null)
+        {
+            Debug.Log($"刀具组件已初始化: {tool.name}");
+        }
         
         Debug.Log("CNCMachineController: 机床初始化完成");
     }
@@ -223,6 +235,13 @@ public class CNCMachineController : MonoBehaviour
         {
             var data = JsonConvert.DeserializeObject<UnityTransformData>(jsonData);
             
+            // 检查是否是机床切换指令
+            if (data.transforms.ContainsKey("switch_machine"))
+            {
+                HandleMachineSwitch(data.transforms["switch_machine"]);
+                return;
+            }
+            
             // 更新时间戳
             lastDataTimestamp = data.timestamp.ToString();
             
@@ -245,6 +264,42 @@ public class CNCMachineController : MonoBehaviour
         catch (System.Exception e)
         {
             Debug.LogError($"解析变换数据失败: {e.Message}");
+        }
+    }
+    
+    /// <summary>
+    /// 处理机床切换指令
+    /// </summary>
+    /// <param name="switchInfo">切换信息</param>
+    private void HandleMachineSwitch(TransformInfo switchInfo)
+    {
+        try
+        {
+            // 从切换信息中提取机床ID
+            string machineId = switchInfo.position.x.ToString(); // 使用position.x传递机床ID
+            
+            // 查找机床模型管理器
+            var machineManager = FindFirstObjectByType<MachineModelManager>();
+            if (machineManager != null)
+            {
+                bool success = machineManager.SwitchToMachine(machineId);
+                if (success)
+                {
+                    Debug.Log($"机床切换成功: {machineId}");
+                }
+                else
+                {
+                    Debug.LogError($"机床切换失败: {machineId}");
+                }
+            }
+            else
+            {
+                Debug.LogError("未找到MachineModelManager组件！");
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"处理机床切换失败: {e.Message}");
         }
     }
     
@@ -371,6 +426,64 @@ public class CNCMachineController : MonoBehaviour
         isConnected = status == "connected";
         Debug.Log($"WebSocket连接状态: {status}");
     }
+    
+    /// <summary>
+    /// 更新机床组件引用（用于机床切换）
+    /// </summary>
+    /// <param name="newMapping">新的轴映射</param>
+    public void UpdateMachineComponents(MachineAxisMapping newMapping)
+    {
+        if (newMapping == null)
+        {
+            Debug.LogError("新的轴映射为空！");
+            return;
+        }
+        
+        // 更新组件引用
+        baseTransform = newMapping.baseTransform;
+        tableX = newMapping.xAxis;
+        tableY = newMapping.yAxis;
+        spindleZ = newMapping.zAxis;
+        headA = newMapping.aAxis;
+        tableC = newMapping.cAxis;
+        tool = newMapping.toolTransform;
+        
+        // 重新初始化机床
+        InitializeMachine();
+        
+        Debug.Log("机床组件引用已更新");
+    }
+    
+    /// <summary>
+    /// 获取当前轴映射状态
+    /// </summary>
+    /// <returns>当前轴映射</returns>
+    public MachineAxisMapping GetCurrentAxisMapping()
+    {
+        return new MachineAxisMapping
+        {
+            baseTransform = this.baseTransform,
+            xAxis = this.tableX,
+            yAxis = this.tableY,
+            zAxis = this.spindleZ,
+            aAxis = this.headA,
+            cAxis = this.tableC,
+            toolTransform = this.tool
+        };
+    }
+}
+
+// 机床轴映射配置
+[System.Serializable]
+public class MachineAxisMapping
+{
+    public Transform baseTransform;    // 基座
+    public Transform xAxis;            // X轴
+    public Transform yAxis;            // Y轴
+    public Transform zAxis;            // Z轴
+    public Transform aAxis;            // A轴
+    public Transform cAxis;            // C轴
+    public Transform toolTransform;    // 刀具
 }
 
 // 数据结构定义

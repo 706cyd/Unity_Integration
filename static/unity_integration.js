@@ -9,6 +9,12 @@ class UnityIntegration {
         this.canvas = null;
         this.loadingBar = null;
         this.isFullscreen = false;
+        this.isZAxisControlEnabled = false;  // Z轴控制状态
+        this.zAxisControlConfig = {
+            objectName: 'ZAxisControl',           // Unity中用于接收控制消息的对象名称
+            enableMethod: 'EnableAutoControl',    // 启用自动控制的方法
+            disableMethod: 'DisableAutoControl'   // 停止自动控制的方法
+        };
         
         this.init();
     }
@@ -32,8 +38,28 @@ class UnityIntegration {
             return;
         }
         
+        this.applyZAxisConfigFromDataset();
+        
         // 延迟加载Unity，确保页面其他内容先加载
         setTimeout(() => this.loadUnity(), 2000);
+    }
+    
+    applyZAxisConfigFromDataset() {
+        if (!this.unityContainer || !this.unityContainer.dataset) {
+            return;
+        }
+        
+        const { zAxisObject, zAxisEnableMethod, zAxisDisableMethod } = this.unityContainer.dataset;
+        
+        if (zAxisObject) {
+            this.zAxisControlConfig.objectName = zAxisObject;
+        }
+        if (zAxisEnableMethod) {
+            this.zAxisControlConfig.enableMethod = zAxisEnableMethod;
+        }
+        if (zAxisDisableMethod) {
+            this.zAxisControlConfig.disableMethod = zAxisDisableMethod;
+        }
     }
     
     loadUnityLoader(loaderUrl) {
@@ -230,6 +256,57 @@ class UnityIntegration {
         }
     }
     
+    toggleZAxisControl() {
+        // 切换Z轴自动控制
+        if (!this.isUnityLoaded || !this.unityInstance) {
+            console.warn('Unity未加载，无法控制Z轴');
+            return;
+        }
+
+        const targetObject = this.zAxisControlConfig.objectName;
+        if (!targetObject) {
+            console.warn('未配置Z轴控制的Unity对象名称');
+            return;
+        }
+        
+        this.isZAxisControlEnabled = !this.isZAxisControlEnabled;
+        
+        try {
+            const method = this.isZAxisControlEnabled
+                ? this.zAxisControlConfig.enableMethod
+                : this.zAxisControlConfig.disableMethod;
+            
+            if (!method) {
+                throw new Error('未配置Z轴控制的方法名称');
+            }
+            
+            this.unityInstance.SendMessage(targetObject, method, '');
+            console.log(`Z轴自动控制已${this.isZAxisControlEnabled ? '启用' : '禁用'} (对象: ${targetObject}, 方法: ${method})`);
+        } catch (error) {
+            console.error('控制Z轴失败:', error);
+            // 恢复状态
+            this.isZAxisControlEnabled = !this.isZAxisControlEnabled;
+        } finally {
+            this.updateZAxisButtonState();
+        }
+    }
+
+    updateZAxisButtonState() {
+        const startBtn = document.getElementById('zAxisStartBtn');
+        const stopBtn = document.getElementById('zAxisStopBtn');
+        if (!startBtn || !stopBtn) {
+            return;
+        }
+
+        if (this.isZAxisControlEnabled) {
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'block';
+        } else {
+            startBtn.style.display = 'block';
+            stopBtn.style.display = 'none';
+        }
+    }
+    
     showUnityError(message) {
         if (this.loadingBar) {
             this.loadingBar.innerHTML = `
@@ -264,6 +341,14 @@ function toggleUnityFullscreen() {
 function toggleUnityUI() {
     if (unityIntegration) {
         unityIntegration.toggleUnityUI();
+    }
+}
+
+function toggleZAxisControl() {
+    if (unityIntegration) {
+        unityIntegration.toggleZAxisControl();
+    } else {
+        console.warn('Unity集成未初始化');
     }
 }
 
